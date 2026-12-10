@@ -173,18 +173,18 @@ export function EventPlanner({ today }: { today: string }) {
             </CardContent>
           </Card>
 
-          <CartPanel
-            cart={cart}
-            finalId={finalId}
-            onRemove={toggleCart}
-            onChooseFinal={setFinalId}
-          />
-
           <MovieCartPanel
             cart={movieCart}
             finalId={finalMovieId}
             onRemove={toggleMovieCart}
             onChooseFinal={setFinalMovieId}
+          />
+
+          <CartPanel
+            cart={cart}
+            finalId={finalId}
+            onRemove={toggleCart}
+            onChooseFinal={setFinalId}
           />
         </div>
 
@@ -212,7 +212,7 @@ export function EventPlanner({ today }: { today: string }) {
 
       {cartCount > 0 && (
         <a
-          href="#cart"
+          href="#movie-cart"
           className={buttonVariants({
             size: "lg",
             className: "sticky bottom-4 self-center shadow-lg lg:hidden",
