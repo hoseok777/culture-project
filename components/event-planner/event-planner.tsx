@@ -122,7 +122,7 @@ export function EventPlanner({ today }: { today: string }) {
       </header>
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[20rem_1fr] lg:items-start">
-        <div className="flex flex-col gap-6 lg:sticky lg:top-6 lg:max-h-[calc(100svh-3rem)] lg:overflow-y-auto">
+        <div className="grid gap-6 lg:sticky lg:top-6 lg:max-h-[calc(100svh-3rem)] lg:overflow-y-auto">
           <Card size="sm">
             <CardHeader>
               <CardTitle>날짜 고르기</CardTitle>
