@@ -12,6 +12,12 @@ import {
 } from "@phosphor-icons/react";
 
 import { EventPreview } from "@/components/event-planner/event-preview";
+import {
+  MovieCartPanel,
+  MovieSection,
+  useNowShowing,
+  type NowShowingState,
+} from "@/components/event-planner/now-showing";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -37,6 +43,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { parseDateKey, toDateKey } from "@/lib/events/date";
 import { groupByGenre, type CulturalEvent } from "@/lib/events/event";
+import { showsNowShowing, type NowShowingMovie } from "@/lib/movies/movie";
 
 type LoadState =
   | { status: "loading" }
@@ -84,13 +91,20 @@ export function EventPlanner({ today }: { today: string }) {
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [cart, setCart] = useState<CulturalEvent[]>([]);
   const [finalId, setFinalId] = useState<string | null>(null);
+  const [movieCart, setMovieCart] = useState<NowShowingMovie[]>([]);
+  const [finalMovieId, setFinalMovieId] = useState<string | null>(null);
   const { state, retry } = useEventsOnDate(date);
+  const movies = useNowShowing(showsNowShowing(date, today));
 
   const cartIds = useMemo(() => new Set(cart.map((e) => e.id)), [cart]);
+  const movieCartIds = useMemo(() => new Set(movieCart.map((m) => m.id)), [movieCart]);
+  const cartCount = cart.length + movieCart.length;
 
   function changeDate(next: string) {
     setCart([]);
     setFinalId(null);
+    setMovieCart([]);
+    setFinalMovieId(null);
     setDate(next);
   }
 
@@ -98,7 +112,7 @@ export function EventPlanner({ today }: { today: string }) {
     if (!selected) return;
     const next = toDateKey(selected);
     if (next === date) return;
-    if (cart.length > 0) setPendingDate(next);
+    if (cartCount > 0) setPendingDate(next);
     else changeDate(next);
   }
 
@@ -109,6 +123,15 @@ export function EventPlanner({ today }: { today: string }) {
         : [...items, event]
     );
     setFinalId((id) => (id === event.id ? null : id));
+  }
+
+  function toggleMovieCart(movie: NowShowingMovie) {
+    setMovieCart((items) =>
+      items.some((m) => m.id === movie.id)
+        ? items.filter((m) => m.id !== movie.id)
+        : [...items, movie]
+    );
+    setFinalMovieId((id) => (id === movie.id ? null : id));
   }
 
   return (
@@ -156,6 +179,13 @@ export function EventPlanner({ today }: { today: string }) {
             onRemove={toggleCart}
             onChooseFinal={setFinalId}
           />
+
+          <MovieCartPanel
+            cart={movieCart}
+            finalId={finalMovieId}
+            onRemove={toggleMovieCart}
+            onChooseFinal={setFinalMovieId}
+          />
         </div>
 
         <main className="flex min-w-0 flex-col gap-4">
@@ -167,11 +197,20 @@ export function EventPlanner({ today }: { today: string }) {
               </span>
             )}
           </h2>
+          {state.status === "ready" && state.events.length > 0 && (
+            <GenreNav events={state.events} movies={movies.state} />
+          )}
+          <MovieSection
+            state={movies.state}
+            retry={movies.retry}
+            cartIds={movieCartIds}
+            onToggle={toggleMovieCart}
+          />
           <EventList state={state} retry={retry} cartIds={cartIds} onToggle={toggleCart} />
         </main>
       </div>
 
-      {cart.length > 0 && (
+      {cartCount > 0 && (
         <a
           href="#cart"
           className={buttonVariants({
@@ -180,7 +219,7 @@ export function EventPlanner({ today }: { today: string }) {
           })}
         >
           <ShoppingCartIcon data-icon="inline-start" />
-          장바구니 {cart.length}개 보기
+          장바구니 {cartCount}개 보기
         </a>
       )}
 
@@ -194,8 +233,8 @@ export function EventPlanner({ today }: { today: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>날짜를 바꾸면 장바구니가 비워집니다</AlertDialogTitle>
             <AlertDialogDescription>
-              장바구니에는 고른 날짜의 행사만 담을 수 있어요. 담아 둔 행사 {cart.length}개가
-              사라집니다.
+              장바구니에는 고른 날짜의 행사와 영화만 담을 수 있어요. 담아 둔{" "}
+              {cartLossLabel(cart.length, movieCart.length)} 사라집니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -269,18 +308,6 @@ function EventList({
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="장르 바로가기" className="flex flex-wrap gap-2">
-        {groups.map(({ genre, events }) => (
-          <a
-            key={genre}
-            href={`#genre-${genre}`}
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-          >
-            {genre}
-            <span className="text-muted-foreground">{events.length}</span>
-          </a>
-        ))}
-      </nav>
       {groups.map(({ genre, events }) => (
         <section
           key={genre}
@@ -332,6 +359,38 @@ function EventList({
   );
 }
 
+function cartLossLabel(events: number, movies: number) {
+  const parts = [events > 0 && `행사 ${events}개`, movies > 0 && `영화 ${movies}편`].filter(
+    Boolean
+  );
+  // 편 ends in a consonant (이), 개 in a vowel (가).
+  return `${parts.join("와 ")}${movies > 0 ? "이" : "가"}`;
+}
+
+function GenreNav({ events, movies }: { events: CulturalEvent[]; movies: NowShowingState }) {
+  const links = [
+    {
+      genre: "영화",
+      count: movies.status === "ready" ? movies.data.movies.length : undefined,
+    },
+    ...groupByGenre(events).map(({ genre, events }) => ({ genre, count: events.length })),
+  ];
+  return (
+    <nav aria-label="장르 바로가기" className="flex flex-wrap gap-2">
+      {links.map(({ genre, count }) => (
+        <a
+          key={genre}
+          href={`#genre-${genre}`}
+          className={buttonVariants({ size: "sm", variant: "outline" })}
+        >
+          {genre}
+          {count !== undefined && <span className="text-muted-foreground">{count}</span>}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 function CartPanel({
   cart,
   finalId,
@@ -344,12 +403,12 @@ function CartPanel({
   onChooseFinal: (id: string) => void;
 }) {
   return (
-    <aside id="cart" aria-label="장바구니" className="scroll-mt-6">
+    <aside id="cart" aria-label="행사 장바구니" className="scroll-mt-6">
       <Card size="sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShoppingCartIcon className="size-4" aria-hidden />
-            장바구니
+            행사 장바구니
             <Badge variant="secondary">{cart.length}</Badge>
           </CardTitle>
         </CardHeader>

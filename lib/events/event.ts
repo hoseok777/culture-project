@@ -1,6 +1,11 @@
-export const GENRES = ["영화", "뮤지컬", "연극", "전시", "콘서트", "축제"] as const;
+// docs/decisions/genre-mapping.md: 영화 shows now-showing movies, not culture events.
+export const GENRES = ["영화", "뮤지컬", "연극", "전시", "콘서트", "축제", "기타"] as const;
 
 export type Genre = (typeof GENRES)[number];
+
+export type EventGenre = Exclude<Genre, "영화">;
+
+export const EVENT_GENRES = GENRES.filter((genre): genre is EventGenre => genre !== "영화");
 
 /** A row of the Seoul culturalEventInfo OpenAPI, limited to the fields we use. */
 export type CulturalEventRow = {
@@ -22,7 +27,7 @@ export type CulturalEventRow = {
 export type CulturalEvent = {
   id: string;
   title: string;
-  genre: Genre;
+  genre: EventGenre;
   /** YYYY-MM-DD, inclusive */
   startDate: string;
   /** YYYY-MM-DD, inclusive */
@@ -37,8 +42,8 @@ export type CulturalEvent = {
 };
 
 // docs/decisions/genre-mapping.md
-const GENRE_BY_CODENAME: Record<string, Genre> = {
-  영화: "영화",
+const GENRE_BY_CODENAME: Record<string, EventGenre> = {
+  영화: "기타",
   "뮤지컬/오페라": "뮤지컬",
   연극: "연극",
   "전시/미술": "전시",
@@ -48,7 +53,7 @@ const GENRE_BY_CODENAME: Record<string, Genre> = {
   "독주/독창회": "콘서트",
 };
 
-export function genreOf(codename: string): Genre | null {
+export function genreOf(codename: string): EventGenre | null {
   if (codename.startsWith("축제-")) return "축제";
   return GENRE_BY_CODENAME[codename] ?? null;
 }
@@ -90,7 +95,7 @@ export function isOnDate(event: CulturalEvent, date: string): boolean {
 }
 
 export function groupByGenre(events: CulturalEvent[]) {
-  return GENRES.map((genre) => ({
+  return EVENT_GENRES.map((genre) => ({
     genre,
     events: events.filter((event) => event.genre === genre),
   }));
