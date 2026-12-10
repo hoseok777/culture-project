@@ -29,3 +29,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 공식 에이전트 스킬이나 `llms.txt`는 없다(2026-12-10 확인). 인증키는 커밋하지 않는다.
 
 <!-- END:seoul-culture-api-context -->
+
+<!-- BEGIN:kobis-openapi-context -->
+# 영화진흥위원회 KOBIS 오픈API
+
+- 현재 상영작 데이터는 영화진흥위원회 KOBIS 오픈API(일별 박스오피스, 영화 상세정보, 공통코드)에서 가져온다.
+- 이 API를 호출하거나 응답 필드를 다루는 작업을 시작할 때 공식 제공서비스 페이지 https://www.kobis.or.kr/kobisopenapi/homepg/apiservice/searchServiceInfo.do 의 현재 명세(요청 변수, 응답 필드, 지역 코드)를 직접 확인하고, 이 저장소에 이미 쓰인 호출 방식과 맞춰 본다. 페이지 내용을 저장소에 복사해 두지 않는다.
+- 공식 에이전트 스킬이나 `llms.txt`는 없다(2026-12-10 확인). 인증키는 서울시 키와 별도이며 커밋하지 않는다.
+<!-- END:kobis-openapi-context -->
