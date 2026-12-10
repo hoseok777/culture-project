@@ -1,6 +1,6 @@
 import type { BoxOfficeRow, MovieInfo } from "@/lib/movies/movie";
 
-const BASE_URL = "http://www.kobis.or.kr/kobisopenapi/webservice/rest";
+const BASE_URL = "https://www.kobis.or.kr/kobisopenapi/webservice/rest";
 // 공통코드 0105000000(지역)에서 서울시 코드
 const SEOUL_WIDE_AREA_CD = "0105001";
 

@@ -25,7 +25,7 @@ describe("KOBIS 서울 일별 박스오피스", () => {
     expect(rows).toEqual([{ rank: "1", movieCd: "1", movieNm: "폭설" }]);
     const url = new URL(String(fetchImpl.mock.calls[0][0]));
     expect(url.origin + url.pathname).toBe(
-      "http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
+      "https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
     );
     expect(url.searchParams.get("key")).toBe("KEY");
     expect(url.searchParams.get("targetDt")).toBe("20261209");
