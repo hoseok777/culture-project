@@ -19,6 +19,12 @@ bun dev
 
 [http://localhost:3000](http://localhost:3000)에서 결과를 확인할 수 있습니다.
 
+행사 데이터는 서울 열린데이터광장의 「서울시 문화행사 정보」 OpenAPI에서 가져옵니다. 일반 인증키를 발급받아 저장소 루트의 `.env.local`에 넣습니다. 이 파일은 `.gitignore`로 커밋되지 않고, 키는 서버에서만 읽습니다.
+
+```bash
+SEOUL_OPENAPI_KEY=발급받은키
+```
+
 ## 스크립트
 
 | 명령어 | 설명 |
