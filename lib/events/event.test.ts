@@ -46,7 +46,7 @@ function event(overrides: Partial<CulturalEvent> = {}): CulturalEvent {
 
 describe("장르 매핑", () => {
   test.each([
-    ["영화", "영화"],
+    ["영화", "기타"],
     ["뮤지컬/오페라", "뮤지컬"],
     ["연극", "연극"],
     ["전시/미술", "전시"],
@@ -70,8 +70,12 @@ describe("장르 매핑", () => {
     }
   );
 
-  test("장르 순서는 영화, 뮤지컬, 연극, 전시, 콘서트, 축제다", () => {
-    expect(GENRES).toEqual(["영화", "뮤지컬", "연극", "전시", "콘서트", "축제"]);
+  test("장르 순서는 영화, 뮤지컬, 연극, 전시, 콘서트, 축제, 기타다", () => {
+    expect(GENRES).toEqual(["영화", "뮤지컬", "연극", "전시", "콘서트", "축제", "기타"]);
+  });
+
+  test("문화행사 API의 영화 행사는 영화 장르가 아니라 기타 묶음으로 간다", () => {
+    expect(toCulturalEvent(row({ CODENAME: "영화" }))?.genre).toBe("기타");
   });
 });
 
@@ -137,20 +141,20 @@ describe("고른 날짜의 행사", () => {
 });
 
 describe("장르별 묶음", () => {
-  test("여섯 장르 묶음이 순서대로 나오고 행사가 없는 장르도 빈 묶음으로 남는다", () => {
+  test("영화를 뺀 행사 묶음 여섯 개가 순서대로 나오고 행사가 없는 묶음도 빈 묶음으로 남는다", () => {
     const groups = groupByGenre([
       event({ id: "a", genre: "축제" }),
-      event({ id: "b", genre: "영화" }),
+      event({ id: "b", genre: "기타" }),
       event({ id: "c", genre: "축제" }),
     ]);
 
     expect(groups.map((g) => [g.genre, g.events.map((e) => e.id)])).toEqual([
-      ["영화", ["b"]],
       ["뮤지컬", []],
       ["연극", []],
       ["전시", []],
       ["콘서트", []],
       ["축제", ["a", "c"]],
+      ["기타", ["b"]],
     ]);
   });
 });

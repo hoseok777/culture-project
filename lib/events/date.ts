@@ -25,3 +25,9 @@ export function toDateKey(date: Date): string {
 export function isDateKey(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && toDateKey(parseDateKey(value)) === value;
 }
+
+/** Moves a YYYY-MM-DD key by whole days, independent of the runtime time zone. */
+export function shiftDateKey(key: string, days: number): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
