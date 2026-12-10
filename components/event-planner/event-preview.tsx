@@ -53,9 +53,9 @@ export function EventPreview({ event }: { event: CulturalEvent }) {
           <dt>장소</dt>
           <dd className="break-keep text-foreground">{placeLabel(event)}</dd>
           <dt>요금</dt>
-          <dd className="line-clamp-2 text-foreground">{feeLabel(event)}</dd>
+          <dd className="text-foreground">{feeLabel(event)}</dd>
           <dt>운영</dt>
-          <dd className="line-clamp-2 text-foreground">{event.time ?? MISSING}</dd>
+          <dd className="text-foreground">{event.time ?? MISSING}</dd>
         </dl>
       </div>
     </div>

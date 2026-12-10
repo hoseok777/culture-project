@@ -34,7 +34,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { parseDateKey, toDateKey, todayInSeoul } from "@/lib/events/date";
+import { parseDateKey, toDateKey } from "@/lib/events/date";
 import { groupByGenre, type CulturalEvent } from "@/lib/events/event";
 
 type LoadState =
@@ -78,8 +78,7 @@ function useEventsOnDate(date: string) {
   return { state, retry };
 }
 
-export function EventPlanner() {
-  const [today] = useState(() => todayInSeoul());
+export function EventPlanner({ today }: { today: string }) {
   const [date, setDate] = useState(today);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [cart, setCart] = useState<CulturalEvent[]>([]);
