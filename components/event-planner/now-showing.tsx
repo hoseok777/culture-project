@@ -9,6 +9,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 
+import { CollapseToggle } from "@/components/event-planner/collapse-toggle";
 import { MoviePreview } from "@/components/event-planner/movie-preview";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -72,11 +73,15 @@ export function MovieSection({
   retry,
   cartIds,
   onToggle,
+  collapsed,
+  onToggleCollapsed,
 }: {
   state: NowShowingState;
   retry: () => void;
   cartIds: Set<string>;
   onToggle: (movie: NowShowingMovie) => void;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
 }) {
   const movies = state.status === "ready" ? state.data.movies : [];
 
@@ -92,74 +97,82 @@ export function MovieSection({
             </span>
           </>
         )}
+        <CollapseToggle
+          genre="영화"
+          collapsed={collapsed}
+          controls="genre-영화-body"
+          onToggle={onToggleCollapsed}
+        />
       </div>
 
-      {state.status === "off" && (
-        <p className="text-sm text-muted-foreground">
-          현재 상영작은 오늘부터 7일 안의 날짜에서만 볼 수 있어요. 가까운 날짜를 고르면 서울
-          박스오피스 상위 영화가 보입니다.
-        </p>
-      )}
+      <div id="genre-영화-body" hidden={collapsed} className="flex flex-col gap-3">
+        {state.status === "off" && (
+          <p className="text-sm text-muted-foreground">
+            현재 상영작은 오늘부터 7일 안의 날짜에서만 볼 수 있어요. 가까운 날짜를 고르면 서울
+            박스오피스 상위 영화가 보입니다.
+          </p>
+        )}
 
-      {state.status === "loading" && (
-        <div
-          role="status"
-          aria-label="현재 상영작을 불러오는 중"
-          className="grid gap-3 md:grid-cols-2"
-        >
-          {Array.from({ length: 2 }, (_, i) => (
-            <Skeleton key={i} className="h-32 w-full" />
-          ))}
-        </div>
-      )}
+        {state.status === "loading" && (
+          <div
+            role="status"
+            aria-label="현재 상영작을 불러오는 중"
+            className="grid gap-3 md:grid-cols-2"
+          >
+            {Array.from({ length: 2 }, (_, i) => (
+              <Skeleton key={i} className="h-32 w-full" />
+            ))}
+          </div>
+        )}
 
-      {state.status === "error" && (
-        <Alert variant="destructive">
-          <WarningCircleIcon />
-          <AlertTitle>현재 상영작을 불러오지 못했습니다</AlertTitle>
-          <AlertDescription>잠시 후 다시 시도해 주세요.</AlertDescription>
-          <AlertAction>
-            <Button size="sm" variant="outline" onClick={retry}>
-              다시 시도
-            </Button>
-          </AlertAction>
-        </Alert>
-      )}
+        {state.status === "error" && (
+          <Alert variant="destructive">
+            <WarningCircleIcon />
+            <AlertTitle>현재 상영작을 불러오지 못했습니다</AlertTitle>
+            <AlertDescription>잠시 후 다시 시도해 주세요.</AlertDescription>
+            <AlertAction>
+              <Button size="sm" variant="outline" onClick={retry}>
+                다시 시도
+              </Button>
+            </AlertAction>
+          </Alert>
+        )}
 
-      {movies.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {movies.map((movie) => {
-            const inCart = cartIds.has(movie.id);
-            return (
-              <Card key={movie.id} size="sm" role="article">
-                <CardContent className="flex flex-col gap-3">
-                  <MoviePreview movie={movie} />
-                  <Button
-                    size="sm"
-                    variant={inCart ? "secondary" : "outline"}
-                    aria-pressed={inCart}
-                    aria-label={`${movie.title} ${inCart ? "빼기" : "담기"}`}
-                    onClick={() => onToggle(movie)}
-                    className="self-end"
-                  >
-                    {inCart ? (
-                      <>
-                        <CheckIcon data-icon="inline-start" />
-                        담김 · 빼기
-                      </>
-                    ) : (
-                      <>
-                        <PlusIcon data-icon="inline-start" />
-                        영화 장바구니에 담기
-                      </>
-                    )}
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+        {movies.length > 0 && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {movies.map((movie) => {
+              const inCart = cartIds.has(movie.id);
+              return (
+                <Card key={movie.id} size="sm" role="article">
+                  <CardContent className="flex flex-col gap-3">
+                    <MoviePreview movie={movie} />
+                    <Button
+                      size="sm"
+                      variant={inCart ? "secondary" : "outline"}
+                      aria-pressed={inCart}
+                      aria-label={`${movie.title} ${inCart ? "빼기" : "담기"}`}
+                      onClick={() => onToggle(movie)}
+                      className="self-end"
+                    >
+                      {inCart ? (
+                        <>
+                          <CheckIcon data-icon="inline-start" />
+                          담김 · 빼기
+                        </>
+                      ) : (
+                        <>
+                          <PlusIcon data-icon="inline-start" />
+                          영화 장바구니에 담기
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

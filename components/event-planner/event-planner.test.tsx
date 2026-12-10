@@ -665,3 +665,68 @@ describe("영화 장바구니", () => {
     expect(within(movieCart()).getByText(/아직 담은 영화가 없습니다/)).toBeInTheDocument();
   });
 });
+
+describe("묶음 접기", () => {
+  test("처음에는 모든 묶음이 펼쳐져 있고, 접으면 제목과 건수만 남고 다시 펼칠 수 있다", async () => {
+    await renderWithMovies();
+    await screen.findByText(play.title);
+
+    const fold = within(genreSection("연극")).getByRole("button", { name: "연극 접기" });
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(play.title)).toBeVisible();
+
+    fireEvent.click(fold);
+
+    expect(screen.getByText(play.title)).not.toBeVisible();
+    expect(within(genreSection("연극")).getByText("1건")).toBeVisible();
+    expect(screen.getByText(snow.title)).toBeVisible();
+
+    const unfold = within(genreSection("연극")).getByRole("button", { name: "연극 펼치기" });
+    expect(unfold).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(unfold);
+
+    expect(screen.getByText(play.title)).toBeVisible();
+  });
+
+  test("영화 묶음도 접을 수 있다", async () => {
+    await renderWithMovies();
+
+    fireEvent.click(screen.getByRole("button", { name: "영화 접기" }));
+
+    expect(screen.getByText(snow.title)).not.toBeVisible();
+    expect(within(genreSection("영화")).getByText("2편")).toBeVisible();
+  });
+
+  test("행사가 없는 묶음에는 접기 버튼이 없다", async () => {
+    await renderWithMovies();
+    await screen.findByText(play.title);
+
+    expect(within(genreSection("기타")).queryByRole("button", { name: /접기/ })).toBeNull();
+  });
+
+  test("접은 묶음은 날짜를 바꿔도 접힌 채로 남는다", async () => {
+    respondWith(eventsByDate({ "2026-12-10": [play], "2026-12-11": [{ ...play, id: "p2" }] }));
+    render(<EventPlanner today="2026-12-10" />);
+    await screen.findByText(play.title);
+
+    fireEvent.click(screen.getByRole("button", { name: "연극 접기" }));
+    fireEvent.click(dayButton(11));
+
+    await waitFor(() => expect(requestedDates()).toEqual(["2026-12-10", "2026-12-11"]));
+    expect(
+      await within(genreSection("연극")).findByRole("button", { name: "연극 펼치기" })
+    ).toBeInTheDocument();
+    expect(screen.getByText(play.title)).not.toBeVisible();
+  });
+
+  test("장르 바로가기를 누르면 접혀 있던 묶음이 펼쳐진다", async () => {
+    await renderWithMovies();
+    await screen.findByText(play.title);
+    fireEvent.click(screen.getByRole("button", { name: "연극 접기" }));
+
+    const nav = screen.getByRole("navigation", { name: "장르 바로가기" });
+    fireEvent.click(within(nav).getByRole("link", { name: /^연극/ }));
+
+    expect(screen.getByText(play.title)).toBeVisible();
+  });
+});

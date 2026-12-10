@@ -11,6 +11,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 
+import { CollapseToggle } from "@/components/event-planner/collapse-toggle";
 import { EventPreview } from "@/components/event-planner/event-preview";
 import {
   MovieCartPanel,
@@ -93,6 +94,8 @@ export function EventPlanner({ today }: { today: string }) {
   const [finalId, setFinalId] = useState<string | null>(null);
   const [movieCart, setMovieCart] = useState<NowShowingMovie[]>([]);
   const [finalMovieId, setFinalMovieId] = useState<string | null>(null);
+  // Genres the user folded away; kept across date changes since interests don't change.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const { state, retry } = useEventsOnDate(date);
   const movies = useNowShowing(showsNowShowing(date, today));
 
@@ -132,6 +135,24 @@ export function EventPlanner({ today }: { today: string }) {
         : [...items, movie]
     );
     setFinalMovieId((id) => (id === movie.id ? null : id));
+  }
+
+  function toggleCollapsed(genre: string) {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(genre)) next.delete(genre);
+      else next.add(genre);
+      return next;
+    });
+  }
+
+  function expand(genre: string) {
+    setCollapsed((current) => {
+      if (!current.has(genre)) return current;
+      const next = new Set(current);
+      next.delete(genre);
+      return next;
+    });
   }
 
   return (
@@ -198,15 +219,24 @@ export function EventPlanner({ today }: { today: string }) {
             )}
           </h2>
           {state.status === "ready" && state.events.length > 0 && (
-            <GenreNav events={state.events} movies={movies.state} />
+            <GenreNav events={state.events} movies={movies.state} onOpen={expand} />
           )}
           <MovieSection
             state={movies.state}
             retry={movies.retry}
             cartIds={movieCartIds}
             onToggle={toggleMovieCart}
+            collapsed={collapsed.has("영화")}
+            onToggleCollapsed={() => toggleCollapsed("영화")}
           />
-          <EventList state={state} retry={retry} cartIds={cartIds} onToggle={toggleCart} />
+          <EventList
+            state={state}
+            retry={retry}
+            cartIds={cartIds}
+            onToggle={toggleCart}
+            collapsed={collapsed}
+            onToggleCollapsed={toggleCollapsed}
+          />
         </main>
       </div>
 
@@ -259,11 +289,15 @@ function EventList({
   retry,
   cartIds,
   onToggle,
+  collapsed,
+  onToggleCollapsed,
 }: {
   state: LoadState;
   retry: () => void;
   cartIds: Set<string>;
   onToggle: (event: CulturalEvent) => void;
+  collapsed: ReadonlySet<string>;
+  onToggleCollapsed: (genre: string) => void;
 }) {
   if (state.status === "loading") {
     return (
@@ -308,53 +342,65 @@ function EventList({
 
   return (
     <div className="flex flex-col gap-6">
-      {groups.map(({ genre, events }) => (
-        <section
-          key={genre}
-          id={`genre-${genre}`}
-          aria-label={genre}
-          className="flex scroll-mt-6 flex-col gap-3"
-        >
-          <div className="flex items-center gap-2 border-b pb-2">
-            <h3 className="font-heading text-base font-semibold">{genre}</h3>
-            <Badge variant="outline">{events.length > 0 ? `${events.length}건` : "없음"}</Badge>
-          </div>
-          {events.length > 0 && (
-            <div className="grid gap-3 md:grid-cols-2">
-              {events.map((event) => {
-                const inCart = cartIds.has(event.id);
-                return (
-                  <Card key={event.id} size="sm" role="article">
-                    <CardContent className="flex flex-col gap-3">
-                      <EventPreview event={event} />
-                      <Button
-                        size="sm"
-                        variant={inCart ? "secondary" : "outline"}
-                        aria-pressed={inCart}
-                        aria-label={`${event.title} ${inCart ? "빼기" : "담기"}`}
-                        onClick={() => onToggle(event)}
-                        className="self-end"
-                      >
-                        {inCart ? (
-                          <>
-                            <CheckIcon data-icon="inline-start" />
-                            담김 · 빼기
-                          </>
-                        ) : (
-                          <>
-                            <PlusIcon data-icon="inline-start" />
-                            장바구니에 담기
-                          </>
-                        )}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+      {groups.map(({ genre, events }) => {
+        const isCollapsed = collapsed.has(genre);
+        const bodyId = `genre-${genre}-body`;
+        return (
+          <section
+            key={genre}
+            id={`genre-${genre}`}
+            aria-label={genre}
+            className="flex scroll-mt-6 flex-col gap-3"
+          >
+            <div className="flex items-center gap-2 border-b pb-2">
+              <h3 className="font-heading text-base font-semibold">{genre}</h3>
+              <Badge variant="outline">{events.length > 0 ? `${events.length}건` : "없음"}</Badge>
+              {events.length > 0 && (
+                <CollapseToggle
+                  genre={genre}
+                  collapsed={isCollapsed}
+                  controls={bodyId}
+                  onToggle={() => onToggleCollapsed(genre)}
+                />
+              )}
             </div>
-          )}
-        </section>
-      ))}
+            {events.length > 0 && (
+              <div id={bodyId} hidden={isCollapsed} className="grid gap-3 md:grid-cols-2">
+                {events.map((event) => {
+                  const inCart = cartIds.has(event.id);
+                  return (
+                    <Card key={event.id} size="sm" role="article">
+                      <CardContent className="flex flex-col gap-3">
+                        <EventPreview event={event} />
+                        <Button
+                          size="sm"
+                          variant={inCart ? "secondary" : "outline"}
+                          aria-pressed={inCart}
+                          aria-label={`${event.title} ${inCart ? "빼기" : "담기"}`}
+                          onClick={() => onToggle(event)}
+                          className="self-end"
+                        >
+                          {inCart ? (
+                            <>
+                              <CheckIcon data-icon="inline-start" />
+                              담김 · 빼기
+                            </>
+                          ) : (
+                            <>
+                              <PlusIcon data-icon="inline-start" />
+                              장바구니에 담기
+                            </>
+                          )}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -367,7 +413,15 @@ function cartLossLabel(events: number, movies: number) {
   return `${parts.join("와 ")}${movies > 0 ? "이" : "가"}`;
 }
 
-function GenreNav({ events, movies }: { events: CulturalEvent[]; movies: NowShowingState }) {
+function GenreNav({
+  events,
+  movies,
+  onOpen,
+}: {
+  events: CulturalEvent[];
+  movies: NowShowingState;
+  onOpen: (genre: string) => void;
+}) {
   const links = [
     {
       genre: "영화",
@@ -381,6 +435,7 @@ function GenreNav({ events, movies }: { events: CulturalEvent[]; movies: NowShow
         <a
           key={genre}
           href={`#genre-${genre}`}
+          onClick={() => onOpen(genre)}
           className={buttonVariants({ size: "sm", variant: "outline" })}
         >
           {genre}
