@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { ko } from "react-day-picker/locale";
 import {
   ArrowSquareOutIcon,
@@ -112,9 +113,16 @@ export function EventPlanner({ today }: { today: string }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-          서울에서 놀면 뭐하니?!
+      <header className="flex flex-col gap-2">
+        <h1>
+          <Image
+            src="/title.svg"
+            alt="서울에서 놀면 뭐하니?!"
+            width={889}
+            height={157}
+            priority
+            className="h-auto w-full max-w-md"
+          />
         </h1>
         <p className="text-sm text-muted-foreground">
           날짜를 고르면 그날 서울에서 열리는 문화 행사를 장르별로 한눈에 보여 드려요.
